@@ -5,9 +5,9 @@ plugins {
 
     id 'maven-publish'
 
-    // https://github.com/architectury/architectury-loom
-    id 'dev.architectury.loom' version '1.17-SNAPSHOT' apply false
-    id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT' apply false
+    // https://github.com/RelativityMC/neo-loom
+    id 'org.relativitymc.neo-loom-remap' version '1.17-SNAPSHOT' apply false
+    id 'org.relativitymc.neo-loom' version '1.17-SNAPSHOT' apply false
 
     id "me.modmuss50.mod-publish-plugin" version "2.2.0"
 }
@@ -41,9 +41,9 @@ def minecraftVersion = sc.current.version
 project.ext.set('loom.platform', platform)
 
 if (platformVersion >= "26.1") {
-    apply plugin: 'dev.architectury.loom-no-remap'
+    apply plugin: 'org.relativitymc.neo-loom'
 } else {
-    apply plugin: 'dev.architectury.loom'
+    apply plugin: 'org.relativitymc.neo-loom-remap'
 }
 
 def modId = sc.properties.get('mod.id')
