@@ -27,6 +27,9 @@ repositories {
         url "https://libraries.minecraft.net"
     }
     maven {
+        url = "https://maven.lemonnik.dev/releases"
+    }
+    maven {
         name = "Terraformers"
         url = "https://maven.terraformersmc.com/"
     }
@@ -62,7 +65,6 @@ def parchmentVersions = [
         "1.18.2":  "1.18.2:2022.11.06",
         "1.19.2":  "1.19.2:2022.11.27",
         "1.20.1":  "1.20.1:2023.09.03",
-        "1.20.2":  "1.20.2:2023.12.10",
         "1.20.3":  "1.20.3:2023.12.31",
         "1.20.5":  "1.20.6:2024.06.16",
         "1.21.1":  "1.21.1:2024.11.17",
@@ -85,6 +87,11 @@ def supportedVersions = [
         "26.3":    [ "26.3" ],
         "26.4.1":  [ "26.4", "26.4.1" ],
 ]
+
+def publishMinecraftVersions = supportedVersions[project.minecraft_version]
+if (publishMinecraftVersions == null) {
+    throw new GradleException("No publishing Minecraft versions configured for ${project.minecraft_version}")
+}
 
 def getChangelog = {
     def changelog = rootProject.file("CHANGELOG.md").text
@@ -163,13 +170,37 @@ dependencies {
 
 loom {
     runConfigs.configureEach {
-        ideConfigGenerated = true
-        vmArgs []
+        ideConfigGenerated = false
+        vmArgs ['']
     }
 
     if (project.platform == 'forge') {
         forge {
             mixinConfigs = MIXIN_CONFIG_PATHS
+        }
+    }
+
+    def mixinDebugArgs = [
+            '-Dmixin.debug.export=true',
+            '-Dmixin.debug.verify=true',
+            '-Dmixin.debug.countInjections=true',
+            '-Dmixin.checks.interfaces=true',
+            '-Dmixin.dumpTargetOnFailure=true',
+    ]
+
+    runs {
+        mixinExportClient {
+            client()
+            name = "Minecraft Client (Mixin Export)"
+            ideConfigGenerated = false
+            vmArgs mixinDebugArgs
+        }
+
+        mixinExportServer {
+            server()
+            name = "Minecraft Server (Mixin Export)"
+            ideConfigGenerated = false
+            vmArgs mixinDebugArgs
         }
     }
 }
@@ -192,6 +223,10 @@ processResources {
             good_files.addAll(paths)
         }
     }
+    if (project.platform == 'neoforge' && platformVersion < "1.20.5") {
+        rename { it == 'neoforge.mods.toml' ? 'mods.toml' : it }
+    }
+
     all_files.forEach { it2 ->
         def path = it2 as String
         if (good_files.contains(path)) {
@@ -201,6 +236,7 @@ processResources {
                         "name": project.mod_name,
                         "version": project.mod_version,
                         "minecraft_dependency": project.minecraft_dependency,
+                        "neoforge_dependency_type": (project.platform == 'neoforge' && platformVersion >= "1.20.5") ? 'type = "required"' : 'mandatory = true',
 
                         "description": project.mod_description,
                         "authors": project.mod_authors,
@@ -224,6 +260,7 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs << "-Xlint:deprecation" << "-Xlint:unchecked"
     if (JAVA_COMPATIBILITY <= JavaVersion.VERSION_1_8) {
+        // suppressed "source/target value 8 is obsolete and will be removed in a future release"
         options.compilerArgs << '-Xlint:-options'
     }
 }
@@ -266,7 +303,7 @@ publishMods {
     curseforge {
         projectId = ""  // TODO: set curseforge project id
         accessToken = System.getenv("CURSEFORGE_TOKEN") // TODO: set curseforge token
-        minecraftVersions = supportedVersions[project.minecraft_version]
+        minecraftVersions = publishMinecraftVersions
         server = true
         changelogType = "markdown"
     }
@@ -274,7 +311,7 @@ publishMods {
     modrinth {
         projectId = "" // TODO: set modrinth project id
         accessToken = System.getenv("MODRINTH_TOKEN") // TODO: set modrinth token
-        minecraftVersions = supportedVersions[project.minecraft_version]
+        minecraftVersions = publishMinecraftVersions
         environment = SERVER_ONLY
     }
 }
