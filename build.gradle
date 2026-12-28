@@ -43,7 +43,22 @@ if (platformVersion >= "26.1") {
     apply plugin: 'dev.architectury.loom'
 }
 
-List<String> MIXIN_CONFIG_PATHS = ["${project.mod_id}.mixins.json"]
+def modId = sc.properties.get('mod.id')
+def modName = sc.properties.get('mod.name')
+def modVersion = sc.properties.get('mod.version')
+def mavenGroup = sc.properties.get('mod.group')
+def modDescription = sc.properties.get('mod.description')
+def modAuthors = sc.properties.get('mod.authors')
+def modHomepage = sc.properties.get('mod.homepage')
+def modSources = sc.properties.get('mod.sources')
+def modIssue = sc.properties.get('mod.issue')
+def modLicense = sc.properties.get('mod.license')
+def minecraftVersion = sc.properties.get('minecraft.version')
+def platform = sc.properties.get('platform')
+def minecraftDependency = sc.properties.get('minecraft.dependency')
+def fabricLoaderVersion = sc.properties.get('deps.fabric_loader')
+
+List<String> MIXIN_CONFIG_PATHS = ["${modId}.mixins.json"]
 
 JavaVersion JAVA_COMPATIBILITY
 
@@ -88,36 +103,51 @@ def supportedVersions = [
         "26.4.1":  [ "26.4", "26.4.1" ],
 ]
 
-def publishMinecraftVersions = supportedVersions[project.minecraft_version]
+def publishMinecraftVersions = supportedVersions[minecraftVersion]
 if (publishMinecraftVersions == null) {
-    throw new GradleException("No publishing Minecraft versions configured for ${project.minecraft_version}")
+    throw new GradleException("No publishing Minecraft versions configured for ${minecraftVersion}")
 }
 
 def getChangelog = {
     def changelog = rootProject.file("CHANGELOG.md").text
 
-    def pattern = ~/(?ms)^${Pattern.quote(project.mod_version)}\R=+\R(.*?)(?=^\S[^\r\n]*\R=+|\z)/
+    def pattern = ~/(?ms)^${Pattern.quote(modVersion)}\R=+\R(.*?)(?=^\S[^\r\n]*\R=+|\z)/
     def matcher = changelog =~ pattern
 
     if (!matcher.find()) {
-        println("Couldn't find changelog for version ${project.mod_version}")
+        println("Couldn't find changelog for version ${modVersion}")
     } else {
-        matcher.group(1).trim()
+        def versionChangelog = matcher.group(1).trim()
+        def patchPattern = ~/(?m)^[ \t]*\[PATCH\s+(\d+)\][ \t]*\r?$/
+        def patchMatcher = versionChangelog =~ patchPattern
+        def patches = []
+
+        while (patchMatcher.find()) {
+            patches << [number: patchMatcher.group(1).toBigInteger(), start: patchMatcher.start()]
+        }
+
+        if (patches.isEmpty()) {
+            versionChangelog
+        } else {
+            def latestPatch = patches.max { it.number }
+            def nextPatch = patches.find { it.start > latestPatch.start }
+            versionChangelog.substring(latestPatch.start, nextPatch?.start ?: versionChangelog.length()).trim()
+        }
     }
 }
 
-group = project.maven_group
-project.version = "${project.mod_version}+mc${project.minecraft_version}-${project.platform}"
+group = mavenGroup
+project.version = "${modVersion}+mc${minecraftVersion}-${platform}"
 
 base {
-    archivesName.set(project.mod_id)
+    archivesName.set(modId)
 }
 
 stonecutter {
-    constants.match(project.platform, 'fabric', 'quilt', 'forge', 'neoforge')
+    constants.match(platform, 'fabric', 'quilt', 'forge', 'neoforge')
 
-    swaps["mod_version"] = "\"${project.mod_version}\";".toString()
-    swaps["mod_id"] = "\"${project.mod_id}\";".toString()
+    swaps["mod_version"] = "\"${modVersion}\";".toString()
+    swaps["mod_id"] = "\"${modId}\";".toString()
 }
 
 configurations {
@@ -125,43 +155,43 @@ configurations {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
 
     if (platformVersion < "26.1") {
         mappings loom.layered() {
             officialMojangMappings()
-            parchment("org.parchmentmc.data:parchment-${parchmentVersions[project.minecraft_version]}@zip")
+            parchment("org.parchmentmc.data:parchment-${parchmentVersions[minecraftVersion]}@zip")
         }
     }
 
-    if (project.platform == 'fabric') {
+    if (platform == 'fabric') {
         if (platformVersion < "26.1") {
-            modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-            modImplementation("com.terraformersmc:modmenu:${project.modmenu_version}")
+            modImplementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+            modImplementation("com.terraformersmc:modmenu:${sc.properties.get('deps.modmenu')}")
         } else {
-            implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-            implementation("com.terraformersmc:modmenu:${project.modmenu_version}") {
+            implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+            implementation("com.terraformersmc:modmenu:${sc.properties.get('deps.modmenu')}") {
                 exclude group: "net.fabricmc.fabric-api"
             }
         }
         if (platformVersion >= "1.20.5") { // fabric api for modmenu on 1.20.5+
             if (platformVersion >= "26.1") {
-                runtimeOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+                runtimeOnly "net.fabricmc.fabric-api:fabric-api:${sc.properties.get('deps.fabric_api')}"
             } else {
-                modRuntimeOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+                modRuntimeOnly "net.fabricmc.fabric-api:fabric-api:${sc.properties.get('deps.fabric_api')}"
             }
 
         }
     }
-    if (project.platform == 'forge') {
-        forge "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+    if (platform == 'forge') {
+        forge "net.minecraftforge:forge:${minecraftVersion}-${sc.properties.get('deps.forge')}"
         compileOnly "org.spongepowered:mixin:0.8.5"
 
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.3"))
         implementation(include("io.github.llamalad7:mixinextras-forge:0.5.3"))
     }
-    if (project.platform == 'neoforge') {
-        neoForge "net.neoforged:neoforge:${project.neoforge_version}"
+    if (platform == 'neoforge') {
+        neoForge "net.neoforged:neoforge:${sc.properties.get('deps.neoforge')}"
 
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.3"))
         implementation(include("io.github.llamalad7:mixinextras-neoforge:0.5.3"))
@@ -174,7 +204,7 @@ loom {
         vmArgs ['']
     }
 
-    if (project.platform == 'forge') {
+    if (platform == 'forge') {
         forge {
             mixinConfigs = MIXIN_CONFIG_PATHS
         }
@@ -206,10 +236,10 @@ loom {
 }
 
 processResources {
-    inputs.property "id", project.mod_id
-    inputs.property "name", project.mod_name
-    inputs.property "version", project.mod_version
-    inputs.property "minecraft_dependency", project.minecraft_dependency
+    inputs.property "id", modId
+    inputs.property "name", modName
+    inputs.property "version", modVersion
+    inputs.property "minecraft_dependency", minecraftDependency
 
     def good_files = [] as Set
     def all_files = [] as Set
@@ -219,11 +249,11 @@ processResources {
             'neoforge': MIXIN_CONFIG_PATHS + ['META-INF', 'META-INF/neoforge.mods.toml', 'pack.mcmeta'],
     ].forEach { brand, paths ->
         all_files.addAll(paths)
-        if (brand == project.platform) {
+        if (brand == platform) {
             good_files.addAll(paths)
         }
     }
-    if (project.platform == 'neoforge' && platformVersion < "1.20.5") {
+    if (platform == 'neoforge' && platformVersion < "1.20.5") {
         rename { it == 'neoforge.mods.toml' ? 'mods.toml' : it }
     }
 
@@ -232,18 +262,18 @@ processResources {
         if (good_files.contains(path)) {
             filesMatching(path) {
                 def valueMap = [
-                        "id": project.mod_id,
-                        "name": project.mod_name,
-                        "version": project.mod_version,
-                        "minecraft_dependency": project.minecraft_dependency,
-                        "neoforge_dependency_type": (project.platform == 'neoforge' && platformVersion >= "1.20.5") ? 'type = "required"' : 'mandatory = true',
+                        "id": modId,
+                        "name": modName,
+                        "version": modVersion,
+                        "minecraft_dependency": minecraftDependency,
+                        "neoforge_dependency_type": (platform == 'neoforge' && platformVersion >= "1.20.5") ? 'type = "required"' : 'mandatory = true',
 
-                        "description": project.mod_description,
-                        "authors": project.mod_authors,
-                        "homepage": project.mod_homepage,
-                        "sources": project.mod_sources,
-                        "issue": project.mod_issue,
-                        "license": project.mod_license,
+                        "description": modDescription,
+                        "authors": modAuthors,
+                        "homepage": modHomepage,
+                        "sources": modSources,
+                        "issue": modIssue,
+                        "license": modLicense,
                         "java": JAVA_COMPATIBILITY,
                         "java_compatibility_level": "JAVA_${javaVersion}",
                 ]
@@ -284,21 +314,21 @@ stonecutter {
 
 jar {
     from(rootProject.file('LICENSE')) {
-        rename { "${it}_${project.mod_id}" }
+        rename { "${it}_${modId}" }
     }
 }
 
 publishMods {
-    displayName = project.mod_version
-    version = project.mod_version
+    displayName = modVersion
+    version = modVersion
     file = platformVersion >= "26.1"
             ? tasks.named("jar").flatMap { it.archiveFile }
             : tasks.named("remapJar").flatMap { it.archiveFile }
 
     changelog = getChangelog()
     type = STABLE
-    modLoaders.add(project.platform)
-    if (project.platform == "fabric") modLoaders.add("quilt")
+    modLoaders.add(platform)
+    if (platform == "fabric") modLoaders.add("quilt")
 
     curseforge {
         projectId = ""  // TODO: set curseforge project id
@@ -319,7 +349,7 @@ publishMods {
 publishing {
     publications {
         create("maven${project.name.capitalize()}", MavenPublication) {
-            artifactId = project.mod_id
+            artifactId = modId
 
             from components.java
         }

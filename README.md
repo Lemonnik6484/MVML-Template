@@ -9,7 +9,12 @@ All at the same time, all in one file!
 Fabric API is **not** included by default,
 however it's implemented with `runtimeOnly` for modmenu which is
 included by default of fabric. If you want to use it in your development
-check out lines `112` & `114` of `build.gradle`.
+check out lines `179` & `181` of `build.gradle`.
+
+### Structured properties
+Mod metadata and dependency versions are configured in `stonecutter.properties.toml`.
+There are global settings and versioned settings in categories for each project.
+`gradle.properties` is still working, but reserved for Gradle runtime settings.
 
 ### Versions
 In `settings.gradle` all versions are set, you can easily comment them out or even add your own!
@@ -43,7 +48,7 @@ check out lines `291`-`338` in `build.gradle` for more info
 Here's a checklist of things to do with this template
 before starting the development. Don't worry, it's small!
 
-- [ ] Edit `gradle.properties`
+- [ ] Edit `stonecutter.properties.toml`
 - [ ] Change mixin entrypoint in `mod_id.mixins.json`
 - [ ] Rename `mod_id.mixins.json`
 - [ ] Add `icon.png` to `resources` folder
