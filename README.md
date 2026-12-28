@@ -37,7 +37,7 @@ There's also a `copybuilds.sh`, a script to easily copy all built JARs into one 
 
 ## Publishing
 Template includes maven, modrinth & curseforge publishing tasks by default,
-check out lines `253`-`300` in `build.gradle` for more info 
+check out lines `291`-`338` in `build.gradle` for more info 
 
 ## Checklist
 Here's a checklist of things to do with this template
@@ -51,6 +51,6 @@ before starting the development. Don't worry, it's small!
 - [ ] Change `MainClass` entrypoint in `fabric.mod.json`
 - [ ] Run `Refresh active project` from `Tasks/stonecutter`
 - [ ] Set publish settings in the end of `build.gradle` (optional)
-- [ ] Edit `README.md` & `CHANGELOG.md` if needed
+- [ ] Edit `README.md` & `CHANGELOG.md`
 
 Happy development!

@@ -9,7 +9,7 @@ version = "${version}"
 displayName = "${name}"
 displayURL = "${homepage}"
 authors = "${authors}"
-displayTest="IGNORE_ALL_VERSION"
+displayTest="MATCH_VERSION"
 description = '''${description}'''
 logoFile = "icon.png"
 
