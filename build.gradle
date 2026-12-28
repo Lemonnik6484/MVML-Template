@@ -83,6 +83,7 @@ def supportedVersions = [
         "1.21.11": [ "1.21.11" ],
         "26.1.1":  [ "26.1", "26.1.1", "26.1.2", "26.2" ],
         "26.3":    [ "26.3" ],
+        "26.4.1":  [ "26.4", "26.4.1" ],
 ]
 
 def getChangelog = {
@@ -185,7 +186,6 @@ processResources {
             'fabric':   MIXIN_CONFIG_PATHS + ['fabric.mod.json'],
             'forge':    MIXIN_CONFIG_PATHS + ['META-INF', 'META-INF/mods.toml', 'pack.mcmeta'],
             'neoforge': MIXIN_CONFIG_PATHS + ['META-INF', 'META-INF/neoforge.mods.toml', 'pack.mcmeta'],
-            'paper':    ['plugin.yml'],
     ].forEach { brand, paths ->
         all_files.addAll(paths)
         if (brand == project.platform) {
