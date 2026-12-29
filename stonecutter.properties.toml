@@ -2,6 +2,7 @@
 mod.id = "mod_id"
 mod.name = "Mod Name"
 mod.version = "1.0.0"
+mod.patch = "0"
 mod.group = "net.template"
 mod.description = "mod description"
 mod.authors = "Author"
