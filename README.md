@@ -9,7 +9,7 @@ All at the same time, all in one file!
 Fabric API is **not** included by default,
 however it's implemented with `runtimeOnly` for modmenu which is
 included by default of fabric. If you want to use it in your development
-check out lines `179` & `181` of `build.gradle`.
+check out lines `180` & `182` of `build.gradle`.
 
 ### Structured properties
 Mod metadata and dependency versions are configured in `stonecutter.properties.toml`.
@@ -42,7 +42,7 @@ There's also a `copybuilds.sh`, a script to easily copy all built JARs into one 
 
 ## Publishing
 Template includes maven, modrinth & curseforge publishing tasks by default,
-check out lines `291`-`338` in `build.gradle` for more info 
+check out lines `335`-`386` in `build.gradle` for more info 
 
 ## Checklist
 Here's a checklist of things to do with this template

@@ -116,7 +116,7 @@ def getChangelog = {
     def matcher = changelog =~ pattern
 
     if (!matcher.find()) {
-        println("Couldn't find changelog for version ${modVersion}")
+        throw new GradleException("Couldn't find changelog for version ${modVersion}")
     } else {
         def versionChangelog = matcher.group(1).trim()
         def patchPattern = ~/(?m)^[ \t]*\[PATCH\s+(\d+)\][ \t]*\r?$/
@@ -344,19 +344,23 @@ publishMods {
     modLoaders.add(platform)
     if (platform == "fabric") modLoaders.add("quilt")
 
+    // TODO: adjust settings here
+    // https://modmuss50.github.io/mod-publish-plugin/
+
     curseforge {
-        projectId = ""  // TODO: set curseforge project id
-        accessToken = System.getenv("CURSEFORGE_TOKEN") // TODO: set curseforge token
+        projectId = ""
+        accessToken = System.getenv("CURSEFORGE_TOKEN")
         minecraftVersions = publishMinecraftVersions
         server = true
+        client = true
         changelogType = "markdown"
     }
 
     modrinth {
-        projectId = "" // TODO: set modrinth project id
-        accessToken = System.getenv("MODRINTH_TOKEN") // TODO: set modrinth token
+        projectId = ""
+        accessToken = System.getenv("MODRINTH_TOKEN")
         minecraftVersions = publishMinecraftVersions
-        environment = SERVER_ONLY
+        environment = CLIENT_AND_SERVER
     }
 }
 
@@ -371,11 +375,11 @@ publishing {
 
     repositories {
         maven {
-            url = uri("changeme") // TODO: set maven url
+            url = uri("changeme")
 
             credentials {
-                username = "changeme" // TODO: set maven username
-                password = System.getenv("MAVEN_TOKEN") // TODO: set maven token
+                username = ""
+                password = System.getenv("MAVEN_TOKEN")
             }
         }
     }
