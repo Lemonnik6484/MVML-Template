@@ -374,12 +374,16 @@ publishing {
     }
 
     repositories {
-        maven {
-            url = uri("changeme")
+        def mavenToken = System.getenv("MAVEN_TOKEN")
 
-            credentials {
-                username = ""
-                password = System.getenv("MAVEN_TOKEN")
+        if (mavenToken != null && !mavenToken.isEmpty()) {
+            maven {
+                url = uri("changeme")
+
+                credentials {
+                    username = ""
+                    password = mavenToken
+                }
             }
         }
     }
